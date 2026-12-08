@@ -2,6 +2,8 @@
 
 A fictional twin-tower residential development with an interactive residence finder. The Next.js frontend uses React Three Fiber and Three.js. A separate Bun and Elysia API sends viewing requests via Nodemailer over SMTP.
 
+[Live demo](https://frontend-one-fawn-72.vercel.app/) · [Booking API health](https://aurelia-booking-api.vercel.app/health)
+
 ## Run locally
 
 Install Node.js 22 or later and Bun. Open two terminals from the project root.
@@ -49,10 +51,12 @@ The booking form submits JSON to Elysia at `POST /booking`. The API validates th
 
 ## Publish and deploy
 
-1. Connect this repository to a **Render Web Service**. Set the root directory to `backend`, select the Docker runtime, and use `/health` as the health check path. Render provides `PORT`. Choose a paid instance because the free tier blocks outbound SMTP on port 465. [Render web services](https://render.com/docs/web-services) · [Render SMTP rules](https://render.com/articles/can-i-send-email-over-smtp-from-render)
-2. In Render's environment settings, enter `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER`, `SMTP_PASS`, and `BOOKING_TO`. Set `SEND_CONFIRMATION=true` if you want visitors to receive a receipt. Deploy the service and open `https://<backend>.onrender.com/health` to check for `{"ok":true}`.
-3. Import the repository into **Vercel**. Select the Next.js preset and set the root directory to `frontend`. Add `NEXT_PUBLIC_API_URL` for Production with the Render HTTPS origin, without `/health` or a trailing slash, then deploy. Redeploy the frontend whenever this variable changes. [Vercel root directories](https://vercel.com/docs/monorepos) · [Vercel environment variables](https://vercel.com/docs/environment-variables/managing-environment-variables)
-4. Set Render's `FRONTEND_ORIGIN` to the exact production Vercel origin, such as `https://<project>.vercel.app`, without a trailing slash, then redeploy the backend. Submit a viewing request from the live site and check the `BOOKING_TO` inbox. If visitor confirmations are enabled, check that inbox too.
+1. Create a **Vercel backend project** with root directory `backend`. The Elysia app is exported from `index.js`, and `vercel.json` selects the Elysia preset and the Bun runtime. The Hobby plan supports this personal demo within its free usage limits and allows Gmail SMTP on port 465. [Elysia on Vercel](https://vercel.com/docs/frameworks/backend/elysia) · [Vercel SMTP rules](https://vercel.com/kb/guide/serverless-functions-and-smtp) · [Hobby limits](https://vercel.com/docs/plans/hobby)
+2. In the backend project's Production environment, set `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER`, `SMTP_PASS`, `BOOKING_TO`, and the desired `SEND_CONFIRMATION` setting. Store the Gmail app password as a secret. Deploy the backend and check `/health` for `{"ok":true}`.
+3. In a separate **Vercel frontend project**, select the Next.js preset and root directory `frontend`. Set its Production `NEXT_PUBLIC_API_URL` to the backend's HTTPS origin, without `/health` or a trailing slash, then deploy. Redeploy the frontend whenever this variable changes. [Vercel root directories](https://vercel.com/docs/monorepos) · [Vercel environment variables](https://vercel.com/docs/environment-variables/managing-environment-variables)
+4. Set the backend's `FRONTEND_ORIGIN` to the exact live frontend origin, such as `https://<project>.vercel.app`, without a trailing slash. Deploy it again if this variable changed. Submit a viewing request from the live site and check the `BOOKING_TO` inbox.
+
+For container hosting, build the Dockerfile with `backend` as the build context and configure the same backend environment variables. The container listens on `PORT`. Use a host that allows outbound SMTP on port 465. [Render SMTP rules](https://render.com/articles/can-i-send-email-over-smtp-from-render)
 
 ## Submission checks
 
