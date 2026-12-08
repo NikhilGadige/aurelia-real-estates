@@ -1,0 +1,63 @@
+﻿# Aurelia Private Residences
+
+A fictional twin-tower residential development with an interactive residence finder. The Next.js frontend uses React Three Fiber and Three.js. A separate Bun and Elysia API sends viewing requests via Nodemailer over SMTP.
+
+## Run locally
+
+Install Node.js 22 or later and Bun. Open two terminals from the project root.
+
+```sh
+cd backend
+cp .env.example .env
+bun install --frozen-lockfile
+bun run dev
+```
+
+```sh
+cd frontend
+cp .env.example .env.local
+npm ci
+npm run dev
+```
+
+PowerShell users can use `Copy-Item` in place of `cp`. Open [the frontend](http://localhost:3000) and check [API health](http://localhost:3001/health).
+
+## Environment variables
+
+| Project | Variable | Value |
+| --- | --- | --- |
+| Frontend | `NEXT_PUBLIC_API_URL` | Public API origin, such as `http://localhost:3001` |
+| Backend | `PORT` | Local default `3001`, or the port supplied by the host |
+| Backend | `FRONTEND_ORIGIN` | Comma-separated exact frontend origins, with no trailing slash |
+| Backend | `SMTP_HOST` | SMTP provider hostname, such as `smtp.gmail.com` |
+| Backend | `SMTP_PORT` | SMTP provider port, defaults to `465` |
+| Backend | `SMTP_USER` | Sending mailbox address |
+| Backend | `SMTP_PASS` | SMTP app password for the sending mailbox |
+| Backend | `BOOKING_TO` | Mailbox that receives viewing requests |
+| Backend | `SEND_CONFIRMATION` | Set to `true` to email visitors a receipt. Off by default |
+
+For Gmail, enable two-step verification and create an app password in [Google Account settings](https://myaccount.google.com/apppasswords). Store it in the backend environment. Real environment files are ignored by Git and excluded from the backend Docker build context. Only the public API origin is exposed in the frontend.
+
+## Experience and assets
+
+- The architectural rendering in `frontend/public/aurelia-dusk.webp` was generated with OpenAI image generation for this project and compressed to WebP. It loads as the opening view.
+- **Explore in 3D**, the floor picker, and the lighting controls open the live model. The towers, grounds, landscaping, and highlighted floors use original procedural Three.js geometry. Instancing batches repeated facade and landscape geometry.
+- The floor overview and labeled apartment plans are original HTML and CSS diagrams. Unit details and availability are illustrative. The bedroom and living/kitchen tours are original furnished Three.js scenes, with drag or arrow-key look-around from a fixed viewpoint.
+- The site uses system fonts. There are no third-party model, photograph, texture, or font downloads.
+
+The booking form submits JSON to Elysia at `POST /booking`. The API validates the request, limits submissions in memory, and forwards it from the authenticated mailbox with the visitor's email as the reply-to. The selected residence is included when the request starts from an apartment plan or tour. A successful request means the SMTP relay accepted the message. The team still needs to confirm the appointment.
+
+## Publish and deploy
+
+1. Connect this repository to a **Render Web Service**. Set the root directory to `backend`, select the Docker runtime, and use `/health` as the health check path. Render provides `PORT`. Choose a paid instance because the free tier blocks outbound SMTP on port 465. [Render web services](https://render.com/docs/web-services) · [Render SMTP rules](https://render.com/articles/can-i-send-email-over-smtp-from-render)
+2. In Render's environment settings, enter `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER`, `SMTP_PASS`, and `BOOKING_TO`. Set `SEND_CONFIRMATION=true` if you want visitors to receive a receipt. Deploy the service and open `https://<backend>.onrender.com/health` to check for `{"ok":true}`.
+3. Import the repository into **Vercel**. Select the Next.js preset and set the root directory to `frontend`. Add `NEXT_PUBLIC_API_URL` for Production with the Render HTTPS origin, without `/health` or a trailing slash, then deploy. Redeploy the frontend whenever this variable changes. [Vercel root directories](https://vercel.com/docs/monorepos) · [Vercel environment variables](https://vercel.com/docs/environment-variables/managing-environment-variables)
+4. Set Render's `FRONTEND_ORIGIN` to the exact production Vercel origin, such as `https://<project>.vercel.app`, without a trailing slash, then redeploy the backend. Submit a viewing request from the live site and check the `BOOKING_TO` inbox. If visitor confirmations are enabled, check that inbox too.
+
+## Submission checks
+
+- Orbit and zoom the building, select a floor from each tower, and confirm the matching slab is highlighted. Try all three lighting presets.
+- Open a floor, select a residence by hover or tap, check its availability and dimensions, then open its apartment plan.
+- Switch between the two rooms and drag or use the arrow keys in the tour.
+- Run `npm run build` in the frontend. Check both viewport sizes and the booking form's success and error states.
+- Record the public repository and live frontend URLs after publishing. Verify real delivery from the live site before handing it in.
